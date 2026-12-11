@@ -29,6 +29,17 @@
   #end h2{font-family:"Bungee","Impact",sans-serif;font-size:clamp(2rem,7vw,3.6rem);margin:0;color:#ffd166;text-shadow:0 0 24px #ff3d9a}
   .help{max-width:960px;color:#b9a9e0;font-size:.95rem;margin-top:12px;text-align:center;line-height:1.5}
   .help b{color:#fff}
+  .menuActions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
+  .panel{max-width:560px;margin:12px auto;padding:14px;border:1px solid #7a4dff;border-radius:14px;background:rgba(15,8,38,.96);text-align:left}
+  .panel h2{font-family:Bungee,Impact,sans-serif;color:#ffd166;text-align:center;margin:0 0 10px}
+  .scoreRows{max-height:230px;overflow:auto}.scoreRows div{display:flex;justify-content:space-between;gap:12px;padding:7px;border-bottom:1px solid #ffffff22}
+  #splash{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#31105d,#080313 72%)}
+  #splash h1{font-size:clamp(2.3rem,8vw,5rem);text-shadow:0 0 28px #ff3d9a;animation:titlePulse 2.2s ease-in-out infinite}
+  #splash .credit{font-size:clamp(1.15rem,3vw,1.8rem);letter-spacing:.16em;color:#ffd166;margin:12px 0 30px;animation:creditIn 1.8s both}
+  #splash .tagline{color:#c9b8ff;letter-spacing:.25em;margin-top:8px}
+  @keyframes titlePulse{50%{filter:brightness(1.45);transform:scale(1.025)}}
+  @keyframes creditIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  .scoreNote{color:#c9b8ff;font-size:.9rem;text-align:center}
   .mute,.fsb{position:absolute;top:6px;z-index:6;padding:3px 10px;font-size:1rem}.mute{right:6px}.fsb{left:6px}
   canvas{touch-action:none}
   #touch{display:none;position:absolute;left:0;right:0;bottom:0;justify-content:space-between;align-items:flex-end;padding:6px 14px;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -52,18 +63,20 @@
   <button class="b mute" id="mute" aria-label="Sound on or off">🔊</button><button class="b fsb" id="fs" aria-label="Full screen">⛶</button>
   <div id="touch">
     <div class="pad"><button data-k="KeyA" aria-label="Move left">◀ LEFT</button><button data-k="KeyD" aria-label="Move right">RIGHT ▶</button></div>
-    <div class="pad"><button data-k="KeyW" aria-label="Jump">JUMP</button><button data-k="KeyJ" aria-label="Punch">PUNCH</button><button data-k="KeyL" aria-label="Block">BLOCK</button><button data-k="KeyK" aria-label="Special move">SPECIAL</button></div>
+    <div class="pad"><button data-k="KeyW" aria-label="Jump">JUMP</button><button data-k="KeyJ" aria-label="Punch">PUNCH</button><button data-k="KeyL" aria-label="Block">BLOCK</button><button data-k="KeyK" aria-label="Special move">SPECIAL</button><button data-k="KeyH" aria-label="Kick">KICK</button><button data-k="KeyQ" aria-label="Dodge">DODGE</button></div>
   </div>
-  <div class="ov" id="menu">
+  <div class="ov" id="splash"><h1>STREET CLASH</h1><div class="tagline">FIGHT • SURVIVE • DOMINATE</div><div class="credit">BY ARYAN ATAL</div><button class="b on" id="enterGame">ENTER GAME</button></div>
+  <div class="ov hidden" id="scores"><div class="panel"><h2>CAREER RECORD</h2><div id="scoreSummary" class="scoreRows"></div><p class="scoreNote">Your records are saved in this browser on this device.</p><div class="modes"><button class="b on" id="closeScores">BACK</button><button class="b" id="clearScores">CLEAR RECORDS</button></div></div></div>
+  <div class="ov hidden" id="menu">
     <h1>STREET CLASH</h1>
     <p class="sub" id="pickMsg">Choose your fighter</p>
-    <div class="modes"><button class="b on" id="m1">1 Player vs CPU</button><button class="b" id="m2">2 Players</button></div>
+    <div class="modes"><button class="b on" id="m1">1 Player vs CPU</button><button class="b" id="m2">2 Players</button></div><div class="menuActions"><button class="b" id="showScores">🏆 SCORE RECORDS</button></div>
     <div class="grid" id="grid"></div>
   </div>
   <div class="ov hidden" id="end"><h2 id="endT"></h2><div class="modes"><button class="b on" id="again">Rematch</button><button class="b" id="change">Change fighters</button></div></div>
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Rotate your phone sideways to play</p></div>
-<p class="help"><b>Player 1:</b> A / D move, W jump, J punch, K special, L block &nbsp;·&nbsp; <b>Player 2:</b> ← → move, ↑ jump, 1 punch, 2 special, 3 block &nbsp;·&nbsp; In 1 Player mode you can also use the arrow keys and 1 / 2 / 3. Press Esc to go back to fighter select. Best of 3 rounds. On a phone, turn it sideways and use the on-screen buttons (1 Player mode).</p>
+<p class="help"><b>Player 1:</b> A / D move, W jump, J punch, K special, L block &nbsp;·&nbsp; <b>Player 2:</b> ← → move, ↑ jump, 1 punch, 2 special, 3 block &nbsp;·&nbsp; In 1 Player mode you can also use the arrow keys and 1 / 2 / 3. H = kick, Q = dodge. Press Esc to go back to fighter select. Best of 3 rounds. On a phone, turn it sideways and use the on-screen buttons (1 Player mode).</p>
 
 <script>
 const W=960,H=540,FLOOR=470;
@@ -247,7 +260,7 @@ function spaceDyn(){const t=performance.now()/1000;
 /* ---------- game state ---------- */
 let mode=1,picks=[],A,B,phase='select',introT=0,koT=0,round=1,time=60,tick=0,P=[],PT=[],FT=[],shake=0,msg='',keys={};
 const rand=(a,b)=>a+Math.random()*(b-a);
-function mk(id,x,face,cpu){const c=CH[id];return{id,c,x,y:FLOOR,vx:0,vy:0,face,hp:c.hp,max:c.hp,atk:0,cd:0,stun:0,hitT:0,dash:0,spawn:0,hitDone:true,ph:0,wins:0,cpu,ai:{t:0,i:{}},blocking:false,kind:'',lvl:1,mul:1,spdm:1,pw:0}}
+function mk(id,x,face,cpu){const c=CH[id];return{id,c,x,y:FLOOR,vx:0,vy:0,face,hp:c.hp,max:c.hp,atk:0,cd:0,stun:0,hitT:0,dash:0,spawn:0,hitDone:true,ph:0,wins:0,cpu,ai:{t:0,i:{}},blocking:false,kind:'',dodge:0,kickDone:false,lvl:1,mul:1,spdm:1,pw:0}}
 function spark(x,y,col,n){for(let i=0;i<n;i++)PT.push({x,y,vx:rand(-5,5),vy:rand(-6,2),l:rand(15,30),col,s:rand(2,5)})}
 
 function startMatch(){A=mk(picks[0],260,1,false);B=mk(picks[1],700,-1,mode==1);round=1;P=[];PT=[];FT=[];newRound(true);$('menu').classList.add('hidden');$('end').classList.add('hidden');music(true)}
@@ -262,8 +275,8 @@ function intent(f,o,idx){
    f.ai.i=i}
   return f.ai.i}
  const k=keys,m=mode==1;
- if(idx==0)return{mv:((k.KeyD||m&&k.ArrowRight)?1:0)-((k.KeyA||m&&k.ArrowLeft)?1:0),u:k.KeyW||m&&k.ArrowUp,p:k.KeyJ||m&&k.Digit1,s:k.KeyK||m&&k.Digit2,b:k.KeyL||m&&k.Digit3};
- return{mv:(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),u:k.ArrowUp,p:k.Digit1,s:k.Digit2,b:k.Digit3};
+ if(idx==0)return{mv:((k.KeyD||m&&k.ArrowRight)?1:0)-((k.KeyA||m&&k.ArrowLeft)?1:0),u:k.KeyW||m&&k.ArrowUp,p:k.KeyJ||m&&k.Digit1,s:k.KeyK||m&&k.Digit2,b:k.KeyL||m&&k.Digit3,k:k.KeyH,d:k.KeyQ};
+ return{mv:(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),u:k.ArrowUp,p:k.Digit1,s:k.Digit2,b:k.Digit3,k:k.Digit4,d:k.Digit5};
 }
 
 function hit(o,f,dmg,kb,stun){
@@ -357,7 +370,11 @@ function loop(n){acc+=Math.min(n-last,100);last=n;while(acc>=16.67){update();acc
 
 /* ---------- menus ---------- */
 function showSelect(){music(false);picks=[];phase='select';$('menu').classList.remove('hidden');$('end').classList.add('hidden');$('pickMsg').textContent=mode==1?'Player 1: choose your fighter':'Player 1: choose your fighter'}
-function finish(w){phase='over';$('endT').textContent=(w.c.n+' WINS!').toUpperCase();$('end').classList.remove('hidden');sfx.win();music(false)}
+const SCORE_KEY='streetClashRecordsV2';
+function readScores(){try{return JSON.parse(localStorage.getItem(SCORE_KEY)||'[]')}catch(e){return []}}
+function saveResult(w){const rows=readScores();rows.unshift({winner:w.c.n,mode:mode===1?'Solo vs CPU':'2 Players',date:new Date().toLocaleString(),rounds:round,score:w.wins});try{localStorage.setItem(SCORE_KEY,JSON.stringify(rows.slice(0,30)))}catch(e){}}
+function renderScores(){const rows=readScores(),el=$('scoreSummary');if(!rows.length){el.innerHTML='<p>No matches recorded yet. Finish a match to create your first record.</p>';return}el.innerHTML=rows.map((r,i)=>`<div><span>#${i+1} ${r.winner} — ${r.mode}<br><small>${r.date}</small></span><b>${r.score} round wins</b></div>`).join('')}
+function finish(w){phase='over';$('endT').textContent=(w.c.n+' WINS!').toUpperCase();$('end').classList.remove('hidden');saveResult(w);sfx.win();music(false)}
 function pick(id){picks.push(id);
  if(picks.length==1){if(mode==1){picks.push(IDS.filter(i=>i!=id)[Math.floor(Math.random()*(IDS.length-1))]);startMatch()}else $('pickMsg').textContent='Player 2: choose your fighter'}
  else startMatch()}
@@ -369,6 +386,10 @@ IDS.forEach(id=>{const c=CH[id],b=document.createElement('button');b.className='
  const sv=g;g=gg;g.save();g.scale(.78,.78);drawF({pv:1,c,id,x:96,y:218,face:1,hp:1,hitT:0,atk:0,dash:0,kind:'',ph:.5,blocking:false,lvl:1});g.restore();g=sv});
 $('m1').onclick=()=>{mode=1;$('m1').classList.add('on');$('m2').classList.remove('on');picks=[];$('pickMsg').textContent='Player 1: choose your fighter'};
 $('m2').onclick=()=>{mode=2;$('m2').classList.add('on');$('m1').classList.remove('on');picks=[];$('pickMsg').textContent='Player 1: choose your fighter'};
+$('enterGame').onclick=()=>{$('splash').classList.add('hidden');$('menu').classList.remove('hidden');unlock();};
+$('showScores').onclick=()=>{renderScores();$('scores').classList.remove('hidden')};
+$('closeScores').onclick=()=>$('scores').classList.add('hidden');
+$('clearScores').onclick=()=>{if(confirm('Clear all saved match records on this device?')){localStorage.removeItem(SCORE_KEY);renderScores()}};
 $('again').onclick=()=>startMatch();
 $('change').onclick=showSelect;
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code=='Escape')showSelect()});
